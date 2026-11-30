@@ -5,15 +5,21 @@ elixir = "1.20.2-otp-28"
 # hk runs the pre-push gate (hk.pkl); `hk install --mise` wires it per clone.
 hk = "2.5.0"
 
+# every run of the gate is one floodgate trace: `check` wraps `check:steps`, and each step is a span
+# (.mise/tasks/span): `mise run span -- <name> -- <cmd…>`.
 [tasks.check]
 description = "the gate hk's pre-push runs: format, compile, both suites at 100 % coverage, the stele graph"
+run = "mise run span -- check -- mise run check:steps"
+
+[tasks."check:steps"]
+description = "the steps of check, one span each"
 run = [
-  "mix format --check-formatted",
-  "mix compile --warnings-as-errors",
-  "mix test --cover",
-  "bun test --coverage",
-  "stele check",
-  "stele emit --check",
+  "mise run span -- format -- mix format --check-formatted",
+  "mise run span -- compile -- mix compile --warnings-as-errors",
+  "mise run span -- test -- mix test --cover",
+  "mise run span -- bun.test -- bun test --coverage",
+  "mise run span -- stele.check -- stele check",
+  "mise run span -- stele.emit -- stele emit --check",
 ]
 
 [tasks.figures]

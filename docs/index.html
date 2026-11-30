@@ -51,6 +51,7 @@
     <a class="pill" href="#invariants">invariants</a>
     <a class="pill" href="#wire">close codes</a>
     <a class="pill" href="#hazards">hazards</a>
+    <a class="pill" href="#gate-spans">gate spans</a>
     <a class="pill" href="#plan">next</a>
   </nav>
 </header>
@@ -187,6 +188,23 @@
       interactive shell put in its own group (<code class="code">sleep 100000 &amp;</code>) outlives a
       <code class="code">:kill</code> or a brutal supervisor kill; a reap's hangup reaches it through the shell.</li>
   </ul>
+</section>
+
+<section class="docs-section" id="gate-spans" data-component="gate-spans">
+  <header>
+    <h2 class="h2">Gate spans</h2>
+    <p class="docs-note">Every run of <code class="code">mise run check</code> is one OpenTelemetry trace through
+      <code class="code">floodgate span</code>: a <code class="code">check</code> span with each step nested under it
+      (<code class="code">format</code>, <code class="code">compile</code>, <code class="code">test</code>,
+      <code class="code">bun.test</code>, <code class="code">stele.check</code>, <code class="code">stele.emit</code>), so
+      floodgate's page shows which steps cost the time and CPU.</p>
+  </header>
+  <p class="docs-note">A step is wrapped in <code class="code">mise run span -- &lt;name&gt; [--attr k=v]… -- &lt;cmd…&gt;</code>
+    (<code class="code">.mise/tasks/span</code>): it execs <code class="code">floodgate span</code> when
+    <code class="code">floodgate</code> is on PATH, else the command after the second <code class="code">--</code>, so
+    a machine without floodgate, CI included, gates as before. The steps live in the
+    <code class="code">check:steps</code> task and <code class="code">check</code> wraps it; to add a step, put it in
+    <code class="code">check:steps</code> wrapped the same way, since a step left bare is time no span explains.</p>
 </section>
 
 <section class="docs-section" id="plan" data-component="plan">
