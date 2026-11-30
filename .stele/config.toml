@@ -1,0 +1,3 @@
+[exhaustiveness]
+# `.mise` holds the span task, tooling with no code reachable from the router.
+exclude = [".mise"]
