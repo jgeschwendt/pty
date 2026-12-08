@@ -47,7 +47,7 @@
           "text": "a bad client frame decodes to `:ignore`, never a crashed session",
           "verified": {
             "digest": "c2f3f93bedac73e566fcd724e4ad08756a1a2d5fa2a89f2bb680f14837c55f39",
-            "sha": "4b3bd523c987353a8b4f227404662d2bc12d85ae"
+            "sha": "40d8291b4b3f3509e7f519ae58b1f9a3716d8162"
           }
         },
         {
@@ -59,7 +59,7 @@
           "text": "a cross-origin browser upgrade is refused unless `:check_origin` admits it",
           "verified": {
             "digest": "1308ce969bf8d63f15d56a6f7cfb2081abcb7ad457caff2af0136098da9f6a0d",
-            "sha": "4b3bd523c987353a8b4f227404662d2bc12d85ae"
+            "sha": "40d8291b4b3f3509e7f519ae58b1f9a3716d8162"
           }
         },
         {
@@ -71,7 +71,7 @@
           "text": "reaps stop the session directly, never through the supervisor, so a slow hangup never blocks `start/2`",
           "verified": {
             "digest": "920b30e40d78914a12c071cad34780f35783ac3575c7c9dda742ce75690de537",
-            "sha": "4b3bd523c987353a8b4f227404662d2bc12d85ae"
+            "sha": "40d8291b4b3f3509e7f519ae58b1f9a3716d8162"
           }
         }
       ],
