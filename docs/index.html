@@ -193,8 +193,10 @@
     <li><strong>erlexec runs a <code class="code">{:kill, cmd}</code> under the BEAM's
       <code class="code">$SHELL -c</code></strong>, so a kill command is non-portable (nushell); the
       hangup is sent by <code class="code">:exec.kill/2</code>.</li>
-    <li><strong>only the <code class="code">Origin</code>'s host is compared with <code class="code">Host</code></strong>,
-      so DNS rebinding is outside the check.</li>
+    <li><strong>by default only the <code class="code">Origin</code>'s host is compared with
+      <code class="code">Host</code></strong>, so DNS rebinding is outside the check; a
+      <code class="code">:check_origin</code> list instead matches the whole serialized origin against
+      its entries.</li>
     <li><strong>input is unbounded</strong> — exec-port queues browser input without limit.</li>
     <li><strong>output is bounded only for a local subscriber</strong> — one on another node is not
       measured against <code class="code">:max_lag</code>: <code class="code">Process.info/2</code> is
