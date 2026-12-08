@@ -8,7 +8,7 @@ hk = "2.5.0"
 # every run of the gate is one floodgate trace: `check` wraps `check:steps`, and each step is a span
 # (.mise/tasks/span): `mise run span -- <name> -- <cmd…>`.
 [tasks.check]
-description = "the gate hk's pre-push runs: format, compile, both suites at 100 % coverage, the stele graph"
+description = "the gate hk's pre-push runs: format, compile, mix tests at 100 % coverage, bun tests, the stele graph"
 run = "mise run span -- check -- mise run check:steps"
 
 [tasks."check:steps"]
@@ -21,7 +21,3 @@ run = [
   "mise run span -- stele.check -- stele check",
   "mise run span -- stele.emit -- stele emit --check",
 ]
-
-[tasks.figures]
-description = "render every board of the Claude Design canvas in docs/figures/project/ to its PNG and its -dark PNG (agent-browser, 2×)"
-run = "sh docs/figures/export.sh"

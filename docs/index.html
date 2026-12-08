@@ -51,7 +51,6 @@
     <a class="pill" href="#invariants">invariants</a>
     <a class="pill" href="#wire">close codes</a>
     <a class="pill" href="#hazards">hazards</a>
-    <a class="pill" href="#gate-spans">gate spans</a>
     <a class="pill" href="#plan">next</a>
   </nav>
 </header>
@@ -63,7 +62,36 @@
       pid. The API, the integration recipes and the security model are in the
       <a class="link" href="https://github.com/jgeschwendt/pty#readme">README</a>.</p>
   </header>
-  <figure class="figure"><img class="figure-light" src="figures/session-lifecycle.png" alt="Pty.start/2 spawns a child through erlexec into a Pty.Session, which fans each output chunk out to every subscriber and onto a bounded scrollback. The session ends only when the child exits (its status) or a reap stops it (129); either way terminate/2 sends every subscriber one {:pty_exit, code}. A reap hangs up the child's process group: SIGHUP at once, a 2 s grace, then SIGTERM, then SIGKILL 1 s later." /><img class="figure-dark" src="figures/session-lifecycle-dark.png" alt="" aria-hidden="true" loading="lazy" /><figcaption>The session lifecycle: start and attach, fan-out and scrollback, the two ends, and the hangup ladder a reap runs. Source: Claude Design canvas <code class="code">pty figures</code>, board session-lifecycle.</figcaption></figure>
+  <figure class="figure">
+    <div class="life">
+      <svg viewBox="0 0 976 400" role="img" aria-label="Pty.start/2 resolves the command and cwd in the caller and erlexec forks the child into a PTY owned by one Pty.Session. Each output chunk goes to every subscriber as {:pty_data, bytes}, or one {:pty_lagged} past :max_lag, and onto the scrollback, replayed first on every attach. The session ends when the child exits, with its status, or on a reap: SIGHUP, a 2 s grace, then SIGTERM and SIGKILL 1 s on, code 129. Either way terminate/2 sends every subscriber one {:pty_exit, code}.">
+        <defs>
+          <marker id="life-head" viewBox="0 0 8 8" refX="8" refY="4" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0L8,4L0,8Z" /></marker>
+        </defs>
+        <g transform="translate(8,8)">
+          <g><rect class="life-box" width="280" height="80" /><text class="life-name" x="14" y="24">① Pty.start/2</text><text class="life-note" x="14" y="46">resolves <tspan class="life-mono">:command</tspan> and <tspan class="life-mono">:cwd</tspan> in the caller</text><text class="life-note" x="14" y="64">erlexec forks the child into a PTY</text></g>
+          <g transform="translate(320,0)"><rect class="life-box is-accent" width="280" height="80" /><text class="life-name" x="14" y="24">② Pty.Session</text><text class="life-note" x="14" y="46">one per id, owns the PTY</text><text class="life-note" x="14" y="64">outlives every client</text></g>
+          <g transform="translate(640,0)"><rect class="life-box" width="280" height="80" /><text class="life-name" x="14" y="24">③ subscribers</text><text class="life-note" x="14" y="46">each chunk as <tspan class="life-mono">{:pty_data, bytes}</tspan></text><text class="life-note" x="14" y="64">past <tspan class="life-mono">:max_lag</tspan>, one <tspan class="life-mono">{:pty_lagged}</tspan></text></g>
+          <g transform="translate(640,120)"><rect class="life-box" width="280" height="80" /><text class="life-name" x="14" y="24">scrollback</text><text class="life-note" x="14" y="46">the last <tspan class="life-mono">:scrollback</tspan> bytes</text><text class="life-note" x="14" y="64">replayed first on every attach</text></g>
+          <g transform="translate(0,260)"><rect class="life-box" width="280" height="80" /><text class="life-name" x="14" y="24">④ the child exits</text><text class="life-note" x="14" y="46">code: its exit status</text><text class="life-note" x="14" y="64">128 + n for signal n</text></g>
+          <g transform="translate(320,260)"><rect class="life-box" width="280" height="80" /><text class="life-name" x="14" y="24">④ a reap</text><text class="life-note" x="14" y="46">SIGHUP, then a 2 s grace; SIGTERM,</text><text class="life-note" x="14" y="64">SIGKILL 1 s on, to the group · code 129</text></g>
+          <g transform="translate(640,260)"><rect class="life-box" width="280" height="80" /><text class="life-name" x="14" y="24">⑤ terminate/2</text><text class="life-note" x="14" y="46">one <tspan class="life-mono">{:pty_exit, code}</tspan> to every</text><text class="life-note" x="14" y="64">subscriber, lagged ones included</text></g>
+          <g aria-hidden="true">
+            <path class="life-path" marker-end="url(#life-head)" d="M280,40H320" />
+            <path class="life-path" marker-end="url(#life-head)" d="M600,40H640" />
+            <path class="life-path" marker-end="url(#life-head)" d="M580,80V160H640" />
+            <path class="life-path" marker-end="url(#life-head)" d="M780,120V80" />
+            <path class="life-path" marker-end="url(#life-head)" d="M440,80V260" />
+            <path class="life-path" marker-end="url(#life-head)" d="M360,80V230H140V260" />
+            <path class="life-path" marker-end="url(#life-head)" d="M600,300H640" />
+            <path class="life-path" marker-end="url(#life-head)" d="M140,340V372H780V340" />
+          </g>
+          <text class="life-note" x="792" y="104">on attach</text>
+        </g>
+      </svg>
+    </div>
+    <figcaption>The session lifecycle. A lagged subscriber is off the feed until it reattaches; a session killed outright skips ⑤, and its erlexec link still takes the child's process group along.</figcaption>
+  </figure>
   <div class="table-wrap">
     <table data-table>
       <thead><tr><th>path</th><th>holds</th></tr></thead>
@@ -92,12 +120,11 @@
     <li><strong>every end reaches subscribers as one <code class="code">{:pty_exit, code}</code></strong>
       — <code class="code">129</code> for a reap or crash — except an untrappable kill, which skips
       <code class="code">terminate/2</code>; <code class="code">Pty.Socket</code> monitors the session
-      for that. A local subscriber over <code class="code">:max_lag</code> messages behind gets one
-      <code class="code">{:pty_lagged}</code> in place of further output, the live feed and a reap's
-      relay alike, and is taken off the feed — yet still monitored, counted, and sent the one
-      <code class="code">{:pty_exit, code}</code>. A reap SIGHUPs, relays the child's last output, and after 2 s lets erlexec stop it
-      (SIGTERM, then SIGKILL 1 s on, to the process group). A session's death, however abrupt, takes
-      its child through the erlexec link.</li>
+      for that. A session's death, however abrupt, takes its child through the erlexec link.</li>
+    <li><strong>a local subscriber over <code class="code">:max_lag</code> messages behind is taken off
+      the feed</strong> with one <code class="code">{:pty_lagged}</code>, the live feed and a reap's
+      relay of the child's last output alike, yet stays monitored, counted, and sent the one
+      <code class="code">{:pty_exit, code}</code>.</li>
     <li><strong>reaps never go through the supervisor</strong> — <code class="code">GenServer.stop</code>,
       so a slow hangup never blocks <code class="code">start/2</code>; <code class="code">reap_all/0</code>
       hangs up concurrently. A reap frees its id before the hangup, so a
@@ -144,11 +171,10 @@
         <tr data-code="1011"><td class="table-mono">1011</td><td>any other start failure — pty cannot tell a passing failure (resources) from a fault (a malformed option); the host's logs show which</td><td>reconnect</td></tr>
         <tr data-code="1013"><td class="table-mono">1013</td><td>a subscriber fell more than <code class="code">:max_lag</code> messages behind and was taken off the feed</td><td>reconnect · reattach, resync from scrollback</td></tr>
         <tr data-code="1000"><td class="table-mono">1000</td><td>never the session's: Bandit sends it on its own shutdown</td><td>reconnect</td></tr>
-        <tr data-code="other"><td class="table-mono">other</td><td>transport loss, or an upgrade <code class="code">Pty.Plug</code> refused (<code class="code">400</code> bad id, <code class="code">403</code> origin) — backed off, since the backoff resets only on attach</td><td>reconnect, 1 s → 15 s</td></tr>
+        <tr data-code="other"><td class="table-mono">other</td><td>transport loss, or an upgrade <code class="code">Pty.Plug</code> refused (<code class="code">400</code> bad id, <code class="code">403</code> origin, <code class="code">426</code> no WebSocket upgrade) — backed off, since the backoff resets only on attach</td><td>reconnect, 1 s → 15 s</td></tr>
       </tbody>
     </table>
   </div>
-  <figure class="figure"><img class="figure-light" src="figures/close-codes.png" alt="A table of close codes. 4000 session ended, 4404 no session for a reattach, 4422 spawn refused: pty.js stops and fires onExit. 1011 any other start failure, 1000 Bandit's own shutdown, and any other close or a refused upgrade: pty.js reconnects. Below, the client loop: connect, the first frame (the scrollback) resets backoff to 1 s and marks the client attached so later connects add ?reattach, then on close either stop or retry with backoff doubling from 1 s to 15 s." /><img class="figure-dark" src="figures/close-codes-dark.png" alt="" aria-hidden="true" loading="lazy" /><figcaption>WebSocket close codes and the client loop in <code class="code">pty.js</code>. Source: Claude Design canvas <code class="code">pty figures</code>, board close-codes.</figcaption></figure>
 </section>
 
 <section class="docs-section" id="hazards" data-component="hazards">
@@ -157,14 +183,6 @@
     <p class="docs-note">Traps a change can walk into.</p>
   </header>
   <ul class="stack claims" role="list">
-    <li><strong>the shift sandbox</strong> — <code class="code">mise trust</code> the worktree, copy
-      <code class="code">deps/</code> from main, compile with
-      <code class="code">MIX_OS_CONCURRENCY_LOCK=0</code>, and run the suite as exactly
-      <code class="code">shift-test mise x -C . -- mix test --cover</code> (its profile allows
-      <code class="code">/dev/ptmx</code>; anything spliced in between breaks the exclusion). Its
-      <code class="code">-C</code> must sit under <code class="code">~/.grove/code</code> and its
-      <code class="code">--log</code> under that tree (the ignored <code class="code">tmp/</code>), so a
-      probe copy is a sibling of the worktree, never under <code class="code">~/.sandman</code>.</li>
     <li><strong>erlexec reports status <code class="code">0</code> for any child it was asked to
       stop</strong>, racing the signal's own status — hence the fixed <code class="code">129</code>
       for a reap.</li>
@@ -175,52 +193,31 @@
     <li><strong>erlexec runs a <code class="code">{:kill, cmd}</code> under the BEAM's
       <code class="code">$SHELL -c</code></strong>, so a kill command is non-portable (nushell); the
       hangup is sent by <code class="code">:exec.kill/2</code>.</li>
-    <li><strong><code class="code">Origin</code> is compared with <code class="code">Host</code></strong>,
+    <li><strong>only the <code class="code">Origin</code>'s host is compared with <code class="code">Host</code></strong>,
       so DNS rebinding is outside the check.</li>
-    <li><strong>Input is unbounded</strong> — exec-port queues browser input without limit. Output is
-      bounded per local subscriber: one more than <code class="code">:max_lag</code> (1 000) messages
-      behind gets a single <code class="code">{:pty_lagged}</code> and is taken off the feed (the tmux
-      resync model), where unbounded it grew the host VM by the child's whole output (64 MB in 2.5 s
-      with zero reads). The hangup's relay is bounded the same way, and a lagged subscriber still
-      hears the <code class="code">{:pty_exit, code}</code>. A subscriber on another node is not
-      measured: <code class="code">Process.info/2</code> is local-only.</li>
-    <li><strong>An outright kill reaches only the child's process group</strong> — a job an
+    <li><strong>input is unbounded</strong> — exec-port queues browser input without limit.</li>
+    <li><strong>output is bounded only for a local subscriber</strong> — one on another node is not
+      measured against <code class="code">:max_lag</code>: <code class="code">Process.info/2</code> is
+      local-only, so its mailbox grows with the child's whole output.</li>
+    <li><strong>an outright kill reaches only the child's process group</strong> — a job an
       interactive shell put in its own group (<code class="code">sleep 100000 &amp;</code>) outlives a
       <code class="code">:kill</code> or a brutal supervisor kill; a reap's hangup reaches it through the shell.</li>
   </ul>
 </section>
 
-<section class="docs-section" id="gate-spans" data-component="gate-spans">
-  <header>
-    <h2 class="h2">Gate spans</h2>
-    <p class="docs-note">Every run of <code class="code">mise run check</code> is one OpenTelemetry trace through
-      <code class="code">floodgate span</code>: a <code class="code">check</code> span with each step nested under it
-      (<code class="code">format</code>, <code class="code">compile</code>, <code class="code">test</code>,
-      <code class="code">bun.test</code>, <code class="code">stele.check</code>, <code class="code">stele.emit</code>), so
-      floodgate's page shows which steps cost the time and CPU.</p>
-  </header>
-  <p class="docs-note">A step is wrapped in <code class="code">mise run span -- &lt;name&gt; [--attr k=v]… -- &lt;cmd…&gt;</code>
-    (<code class="code">.mise/tasks/span</code>): it execs <code class="code">floodgate span</code> when
-    <code class="code">floodgate</code> is on PATH, else the command after the second <code class="code">--</code>, so
-    a machine without floodgate, CI included, gates as before. The steps live in the
-    <code class="code">check:steps</code> task and <code class="code">check</code> wraps it; to add a step, put it in
-    <code class="code">check:steps</code> wrapped the same way, since a step left bare is time no span explains.</p>
-</section>
-
 <section class="docs-section" id="plan" data-component="plan">
   <header>
     <h2 class="h2">Next</h2>
-    <p class="docs-note">What the next shift does first. <code class="code">shift brief</code> reads this list, and a landing that changes it edits it here.</p>
+    <p class="docs-note">Not built yet; a landing that changes this list edits it here.</p>
   </header>
   <ol class="steps" id="next">
-    <li><code class="code">bun test --coverage</code> reports 100 % of <code class="code">pty.js</code> but enforces nothing, and bun measures lines and functions, not branches — <code class="code">mount()</code>'s degrade paths are held by their test, not the metric: add <code class="code">bunfig.toml</code> with <code class="code">[test] coverageThreshold = { functions = 1.0, lines = 1.0 }</code> — the shift sandbox refuses writing bun config.</li>
+    <li><code class="code">bun test --coverage</code> reports 100 % of <code class="code">pty.js</code> but enforces nothing, and bun measures lines and functions, not branches — <code class="code">mount()</code>'s degrade paths are held by their test, not the metric: add <code class="code">bunfig.toml</code> with <code class="code">[test] coverageThreshold = { functions = 1.0, lines = 1.0 }</code>.</li>
     <li><code class="code">list/0</code> drops a session busy past the 1 s info timeout — unreproduced: a <code class="code">yes</code> flood answers in 0 ms; find a stalled erlexec call first.</li>
-    <li>Sweep leftovers, confirmed and unfixed (s-20261019T0620Z): a restarted Registry leaves live sessions unregistered; scrollback replay can start mid-escape; the resize skip compares against the last requested size, not the PTY's; a lone UTF-16 surrogate drops a whole input frame; subscriber messages carry no session id.</li>
-    <li>Redraw the close-codes and session-lifecycle boards of the <code class="code">pty figures</code> canvas for <code class="code">1013</code> and <code class="code">{:pty_lagged}</code> (<code class="code">mise run figures</code>) — the PNGs and their alt text predate backpressure.</li>
+    <li>Confirmed and unfixed: a restarted Registry leaves live sessions unregistered; a replay cut mid-escape starts inside the sequence; the resize skip compares against the last requested size, not the PTY's; a lone UTF-16 surrogate fails the JSON decode and drops the whole input frame; subscriber messages carry no session id.</li>
     <li>A lagged <code class="code">Pty.Socket</code> drains up to <code class="code">:max_lag</code> queued chunks before it closes <code class="code">1013</code>, and a client slower than the child's output resyncs (RESET + ≤ 256 KB replay) about once a second while the burst lasts, since the first frame resets the backoff; a flush of queued <code class="code">{:pty_data}</code> on lag and a backoff that survives a <code class="code">1013</code> are the candidates.</li>
-    <li>A child that floods without end through SIGHUP and ignores SIGTERM is never SIGKILLed (probe: <code class="code">trap '' TERM; trap 'while :; do echo x; done' HUP</code>, ~480 k chunks/s, alive 10 s on, before and after backpressure) — exec-port's kill timer starves behind the output, so the reap never returns; confirm in erlexec and bound it (a session-side SIGKILL past the ladder).</li>
+    <li>A child that floods without end through SIGHUP and ignores SIGTERM is never SIGKILLed (probe: <code class="code">trap '' TERM; trap 'while :; do echo x; done' HUP</code>, ~480 k chunks/s, alive 10 s on) — exec-port's kill timer starves behind the output, so the reap never returns; confirm in erlexec and bound it (a session-side SIGKILL past the ladder).</li>
   </ol>
-  <p class="docs-foot">pty · <a class="link" href="https://github.com/jgeschwendt/pty">jgeschwendt/pty</a> · the README is the API reference.</p>
+  <p class="docs-foot">pty · <a class="link" href="https://github.com/jgeschwendt/pty">jgeschwendt/pty</a></p>
 </section>
 
 </main>

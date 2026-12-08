@@ -1,3 +1,15 @@
 /* page.css — what is pty's alone. Tokens and components are ui.css's, the
    shell (container, measure, sections, claims, steps) is docs.css's; both are
-   linked from https://gigantic.dev/ui/, never copied here. Nothing yet. */
+   linked from https://gigantic.dev/ui/, never copied here. */
+
+/* the session lifecycle: one static svg, tokens only */
+.life { overflow-x: auto; }
+.life marker path { fill: var(--ui-fg-muted); }
+.life svg { display: block; font-size: 12px; max-width: none; min-width: 60rem; width: 100%; }
+.life .is-accent ~ text { fill: var(--ui-accent-fg); }
+.life .life-box { fill: var(--ui-surface); rx: var(--ui-radius-lg); stroke: var(--ui-border); }
+.life .life-box.is-accent { fill: var(--ui-accent); stroke: var(--ui-accent); }
+.life .life-mono { font-family: var(--ui-font-mono); }
+.life .life-name { fill: var(--ui-fg); font-family: var(--ui-font-mono); font-size: 13px; }
+.life .life-note { fill: var(--ui-fg-muted); font-family: var(--ui-font-sans); }
+.life .life-path { fill: none; stroke: var(--ui-fg-muted); stroke-width: 1.5; }
