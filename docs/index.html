@@ -59,8 +59,7 @@
 <section class="docs-section" id="map" data-component="map">
   <header>
     <h2 class="h2">Map</h2>
-    <p class="docs-note">Every public call goes through the facade and takes a session as an id or a
-      pid. The API, the integration recipes and the security model are in the
+    <p class="docs-note">The API, the integration recipes and the security model are in the
       <a class="link" href="https://github.com/jgeschwendt/pty#readme">README</a>.</p>
   </header>
   <figure class="figure">
@@ -91,13 +90,13 @@
         </g>
       </svg>
     </div>
-    <figcaption>The session lifecycle. A lagged subscriber is off the feed until it reattaches; a session killed outright skips ⑤, and its erlexec link still takes the child's process group along.</figcaption>
+    <figcaption>The session lifecycle. A session killed outright skips ⑤.</figcaption>
   </figure>
   <div class="table-wrap">
     <table data-table>
       <thead><tr><th>path</th><th>holds</th></tr></thead>
       <tbody>
-        <tr><td class="table-mono">lib/pty.ex</td><td>the facade — every public call, id or pid</td></tr>
+        <tr><td class="table-mono">lib/pty.ex</td><td>the facade — every public call, a session by id or pid</td></tr>
         <tr><td class="table-mono">lib/pty/session.ex</td><td>the <code class="code">GenServer</code> owning one PTY: spawn, fan-out, scrollback</td></tr>
         <tr><td class="table-mono">lib/pty/client.ex</td><td>the transport contract and the shared frame decoder</td></tr>
         <tr><td class="table-mono">lib/pty/socket.ex</td><td>the <code class="code">WebSock</code> handler bridging one socket to a session</td></tr>
@@ -113,7 +112,6 @@
 <section class="docs-section" id="invariants" data-component="invariants">
   <header>
     <h2 class="h2">Invariants</h2>
-    <p class="docs-note">What every change must keep true.</p>
   </header>
   <ul class="stack claims" role="list">
     <li><strong>a session outlives every client</strong> — only the child exiting or a reap ends
@@ -121,17 +119,18 @@
     <li><strong>every end reaches subscribers as one <code class="code">{:pty_exit, code}</code></strong>
       — <code class="code">129</code> for a reap or crash — except an untrappable kill, which skips
       <code class="code">terminate/2</code>; <code class="code">Pty.Socket</code> monitors the session
-      for that. A session's death, however abrupt, takes its child through the erlexec link.</li>
+      for that. A session's death, however abrupt, takes its child's process group through the
+      erlexec link.</li>
     <li><strong>a local subscriber over <code class="code">:max_lag</code> messages behind is taken off
-      the feed</strong> with one <code class="code">{:pty_lagged}</code>, the live feed and a reap's
-      relay of the child's last output alike, yet stays monitored, counted, and sent the one
-      <code class="code">{:pty_exit, code}</code>.</li>
+      the feed</strong> until it reattaches, with one <code class="code">{:pty_lagged}</code>, the live
+      feed and a reap's relay of the child's last output alike, yet stays monitored, counted, and
+      sent the one <code class="code">{:pty_exit, code}</code>.</li>
     <li><strong>reaps never go through the supervisor</strong> — <code class="code">GenServer.stop</code>,
       so a slow hangup never blocks <code class="code">start/2</code>; <code class="code">reap_all/0</code>
-      hangs up concurrently. A reap frees its id before the hangup, so a
-      <code class="code">start/2</code> meanwhile gets a fresh session, never the dying one, while a
-      second <code class="code">reap/1</code> by id reaps that fresh one if there is one, else finds the
-      dying one and returns once it is gone.</li>
+      hangs up concurrently. A reap frees its id before the hangup: a
+      <code class="code">start/2</code> meanwhile gets a fresh session, and a second
+      <code class="code">reap/1</code> by id reaps that fresh one, else returns once the dying one
+      is gone.</li>
     <li><strong><code class="code">start/2</code> is idempotent and fail-closed</strong> on a missing
       binary or cwd, resolved as the child would (<code class="code">:cwd</code>,
       <code class="code">:env</code> PATH) — in the caller, outside the one supervisor every start
@@ -159,20 +158,19 @@
     <p class="docs-note">The client sends JSON text frames (<code class="code">{"t":"i","d":…}</code>
       input, <code class="code">{"t":"b","d":…}</code> raw bytes, one per code point 0–255,
       <code class="code">{"t":"r","cols":C,"rows":R}</code> resize); the server sends raw output
-      as binary frames, the scrollback first. Three private close codes are final, and
-      <code class="code">pty.js</code> stops on exactly those.</p>
+      as binary frames.</p>
   </header>
   <div class="table-wrap">
     <table data-table>
       <thead><tr><th>code</th><th>meaning</th><th>pty.js</th></tr></thead>
       <tbody>
-        <tr data-code="4000"><td class="table-mono">4000</td><td>the session ended — its child exited or it was reaped</td><td>stop · <code class="code">onExit</code></td></tr>
-        <tr data-code="4404"><td class="table-mono">4404</td><td>a reattach found no session, or the one found ended as it attached</td><td>stop · <code class="code">onExit</code></td></tr>
-        <tr data-code="4422"><td class="table-mono">4422</td><td>an invalid id, reattaching or not, or a refused spawn — <code class="code">:command</code> or <code class="code">:cwd</code> not found, or an option rejected, such as a bad <code class="code">:cols</code> or a <code class="code">:max_lag</code> that is no positive integer; permanent</td><td>stop · <code class="code">onExit</code></td></tr>
-        <tr data-code="1011"><td class="table-mono">1011</td><td>any other start failure — pty cannot tell a passing failure (resources) from a fault (a malformed option); the host's logs show which</td><td>reconnect</td></tr>
-        <tr data-code="1013"><td class="table-mono">1013</td><td>a subscriber fell more than <code class="code">:max_lag</code> messages behind and was taken off the feed</td><td>reconnect · reattach, resync from scrollback</td></tr>
-        <tr data-code="1000"><td class="table-mono">1000</td><td>never the session's: Bandit sends it on its own shutdown</td><td>reconnect</td></tr>
-        <tr data-code="other"><td class="table-mono">other</td><td>transport loss, or an upgrade <code class="code">Pty.Plug</code> refused (<code class="code">400</code> bad id, <code class="code">403</code> origin, <code class="code">426</code> no WebSocket upgrade) — backed off, since the backoff resets only on attach</td><td>reconnect, 1 s → 15 s</td></tr>
+        <tr><td class="table-mono">4000</td><td>the session ended — its child exited or it was reaped</td><td>stop · <code class="code">onExit</code></td></tr>
+        <tr><td class="table-mono">4404</td><td>a reattach found no session, or the one found ended as it attached</td><td>stop · <code class="code">onExit</code></td></tr>
+        <tr><td class="table-mono">4422</td><td>an invalid id, reattaching or not, or a refused spawn — <code class="code">:command</code> or <code class="code">:cwd</code> not found, or an option rejected, such as a bad <code class="code">:cols</code> or a <code class="code">:max_lag</code> that is no positive integer; permanent</td><td>stop · <code class="code">onExit</code></td></tr>
+        <tr><td class="table-mono">1011</td><td>any other start failure — pty cannot tell a passing failure (resources) from a fault (a malformed option); the host's logs show which</td><td>reconnect</td></tr>
+        <tr><td class="table-mono">1013</td><td>this client, over <code class="code">:max_lag</code> messages behind, was taken off the feed</td><td>reconnect · reattach, resync from scrollback</td></tr>
+        <tr><td class="table-mono">1000</td><td>never the session's: Bandit sends it on its own shutdown</td><td>reconnect</td></tr>
+        <tr><td class="table-mono">other</td><td>transport loss, or an upgrade <code class="code">Pty.Plug</code> refused (<code class="code">400</code> bad id, <code class="code">403</code> origin, <code class="code">426</code> no WebSocket upgrade) — backed off, since the backoff resets only on attach</td><td>reconnect, 1 s → 15 s</td></tr>
       </tbody>
     </table>
   </div>
@@ -181,16 +179,15 @@
 <section class="docs-section" id="hazards" data-component="hazards">
   <header>
     <h2 class="h2">Hazards</h2>
-    <p class="docs-note">Traps a change can walk into.</p>
   </header>
   <ul class="stack claims" role="list">
     <li><strong>erlexec reports status <code class="code">0</code> for any child it was asked to
       stop</strong>, racing the signal's own status — hence the fixed <code class="code">129</code>
       for a reap.</li>
     <li><strong>exec-port's SIGHUP handler survives in a fork until <code class="code">execve</code></strong>
-      — a reap within a child's first milliseconds misses the hangup and waits out the 2 s grace.
-      Tests clean up with <code class="code">drop/1</code> (an outright kill) for that reason. The
-      hangup is deliberately not re-sent: a second HUP may cut short a child's own cleanup.</li>
+      — a reap within a child's first milliseconds misses the hangup and waits out the 2 s grace,
+      so tests clean up with <code class="code">drop/1</code> (an outright kill). The hangup is not
+      re-sent: a second HUP may cut short a child's own cleanup.</li>
     <li><strong>erlexec runs a <code class="code">{:kill, cmd}</code> under the BEAM's
       <code class="code">$SHELL -c</code></strong>, so a kill command is non-portable (nushell); the
       hangup is sent by <code class="code">:exec.kill/2</code>.</li>
@@ -222,16 +219,16 @@
     <code class="code">floodgate</code> is on PATH, else the command after the second <code class="code">--</code>, so
     a machine without floodgate gates as before. CI runs the same steps bare in <code class="code">ci.yaml</code>,
     never through <code class="code">check</code>. The steps live in the
-    <code class="code">check:steps</code> task and <code class="code">check</code> wraps it; to add a step, put it in
-    <code class="code">check:steps</code> wrapped the same way, since a step left bare is time no span explains.</p>
+    <code class="code">check:steps</code> task, which <code class="code">check</code> wraps; a new step goes there
+    wrapped the same way, since a step left bare is time no span explains.</p>
 </section>
 
 <section class="docs-section" id="plan" data-component="plan">
   <header>
     <h2 class="h2">Next</h2>
-    <p class="docs-note">Not built yet; a landing that changes this list edits it here.</p>
+    <p class="docs-note">A landing that changes this list edits it here.</p>
   </header>
-  <ol class="steps" id="next">
+  <ol class="steps">
     <li><code class="code">bun test --coverage</code> reports 100 % of <code class="code">pty.js</code> but enforces nothing, and bun measures lines and functions, not branches — <code class="code">mount()</code>'s degrade paths are held by their test, not the metric: add <code class="code">bunfig.toml</code> with <code class="code">[test] coverageThreshold = { functions = 1.0, lines = 1.0 }</code>.</li>
     <li><code class="code">list/0</code> drops a session busy past the 1 s info timeout — unreproduced: a <code class="code">yes</code> flood answers in 0 ms; find a stalled erlexec call first.</li>
     <li>Confirmed and unfixed: a restarted Registry leaves live sessions unregistered; a replay cut mid-escape starts inside the sequence; the resize skip compares against the last requested size, not the PTY's; a lone UTF-16 surrogate fails the JSON decode and drops the whole input frame; subscriber messages carry no session id.</li>
