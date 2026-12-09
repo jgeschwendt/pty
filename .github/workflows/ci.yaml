@@ -37,6 +37,6 @@ jobs:
       - uses: jdx/mise-action@v2
         with:
           install_args: hk
-      - run: curl -fsSL https://raw.githubusercontent.com/jgeschwendt/stele/c7882176f321809064205db5b6474827834c5a34/scripts/install.sh | bash -s v0.3.0
+      - run: curl -fsSL https://raw.githubusercontent.com/jgeschwendt/stele/0fbcba6d8547a9a1197dfdab7b700b5d720706a2/scripts/install.sh | bash -s v0.4.0
       - run: ~/.local/bin/stele check
       - run: ~/.local/bin/stele emit --check
