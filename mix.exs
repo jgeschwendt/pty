@@ -13,6 +13,7 @@ defmodule Pty.MixProject do
       # pin their own toolchain. The suite is green on 1.18 and 1.20 alike.
       elixir: "~> 1.18",
       elixirc_paths: elixirc_paths(Mix.env()),
+      homepage_url: "https://gigantic.dev/pty/",
       name: "Pty",
       package: package(),
       start_permanent: Mix.env() == :prod,
@@ -51,13 +52,17 @@ defmodule Pty.MixProject do
     [
       files: ~w(lib priv mix.exs README.md LICENSE .formatter.exs),
       licenses: ["MIT"],
-      links: %{"GitHub" => "https://github.com/jgeschwendt/pty"}
+      links: %{
+        "Design" => "https://gigantic.dev/pty/",
+        "GitHub" => "https://github.com/jgeschwendt/pty"
+      }
     ]
   end
 
   defp docs do
     [
-      extras: ["README.md"],
+      # No extras: the README is a cover. The module docs carry the API, and
+      # `Pty`, the landing, links the design page.
       groups_for_modules: [
         Core: [Pty, Pty.Session],
         Transport: [Pty.Client, Pty.Plug, Pty.Socket]

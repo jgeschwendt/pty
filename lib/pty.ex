@@ -20,6 +20,10 @@ defmodule Pty do
   Every function that takes a session takes its **id** (a binary) or its
   **pid**. An id that names no live session yields `{:error, :not_found}`
   (`nil` from `info/1`) — only `start/2` creates.
+
+  The integration recipes (Phoenix LiveView, an injecting proxy), the security
+  model, the close codes and `pty.js` are on the design page:
+  <https://gigantic.dev/pty/>.
   """
 
   alias Pty.Session
