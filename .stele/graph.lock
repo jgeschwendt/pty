@@ -33,7 +33,8 @@
       },
       "id": ".github",
       "kind": "container",
-      "purpose": "CI wiring — ci.yaml's check job (format, compile, mix and bun tests) and the stele job"
+      "purpose": "CI wiring — ci.yaml's check job (format, compile, mix and bun tests) and the stele job",
+      "source": ".github/AGENTS.md"
     },
     "/": {
       "budget": null,
@@ -47,7 +48,7 @@
           "text": "a bad client frame decodes to `:ignore`, never a crashed session",
           "verified": {
             "digest": "c2f3f93bedac73e566fcd724e4ad08756a1a2d5fa2a89f2bb680f14837c55f39",
-            "sha": "40d8291b4b3f3509e7f519ae58b1f9a3716d8162"
+            "sha": "c7ed72202d29916ffc638c803bdeeaee736e59f7"
           }
         },
         {
@@ -59,7 +60,7 @@
           "text": "a cross-origin browser upgrade is refused unless `:check_origin` admits it",
           "verified": {
             "digest": "1308ce969bf8d63f15d56a6f7cfb2081abcb7ad457caff2af0136098da9f6a0d",
-            "sha": "40d8291b4b3f3509e7f519ae58b1f9a3716d8162"
+            "sha": "c7ed72202d29916ffc638c803bdeeaee736e59f7"
           }
         },
         {
@@ -71,7 +72,7 @@
           "text": "reaps stop the session directly, never through the supervisor, so a slow hangup never blocks `start/2`",
           "verified": {
             "digest": "920b30e40d78914a12c071cad34780f35783ac3575c7c9dda742ce75690de537",
-            "sha": "40d8291b4b3f3509e7f519ae58b1f9a3716d8162"
+            "sha": "c7ed72202d29916ffc638c803bdeeaee736e59f7"
           }
         }
       ],
@@ -102,7 +103,8 @@
       },
       "id": "/",
       "kind": "system",
-      "purpose": "pty — embeddable PTY sessions for Elixir hosts; a session owns its PTY through erlexec and outlives every client"
+      "purpose": "pty — embeddable PTY sessions for Elixir hosts; a session owns its PTY through erlexec and outlives every client",
+      "source": "AGENTS.md"
     },
     "docs": {
       "budget": null,
@@ -119,7 +121,8 @@
       },
       "id": "docs",
       "kind": "container",
-      "purpose": "the design — index.html (GitHub Pages) is the only design source; page.css holds only what is pty's"
+      "purpose": "the design — index.html (GitHub Pages) is the only design source; page.css holds only what is pty's",
+      "source": "docs/AGENTS.md"
     },
     "lib": {
       "budget": null,
@@ -136,7 +139,8 @@
       },
       "id": "lib",
       "kind": "container",
-      "purpose": "the Elixir library — the Pty facade, Session (one GenServer per PTY), Client frame decoder, Socket and Plug"
+      "purpose": "the Elixir library — the Pty facade, Session (one GenServer per PTY), Client frame decoder, Socket and Plug",
+      "source": "lib/AGENTS.md"
     },
     "priv": {
       "budget": null,
@@ -153,7 +157,8 @@
       },
       "id": "priv",
       "kind": "container",
-      "purpose": "static/pty.js — the browser glue; the host hands xterm.js in"
+      "purpose": "static/pty.js — the browser glue; the host hands xterm.js in",
+      "source": "priv/AGENTS.md"
     },
     "test": {
       "budget": null,
@@ -176,8 +181,9 @@
       },
       "id": "test",
       "kind": "container",
-      "purpose": "ExUnit over real cat/sh PTYs, no mocks; js/ drives pty.js under bun test against hand-written fakes"
+      "purpose": "ExUnit over real cat/sh PTYs, no mocks; js/ drives pty.js under bun test against hand-written fakes",
+      "source": "test/AGENTS.md"
     }
   },
-  "version": 2
+  "version": 3
 }
