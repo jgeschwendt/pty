@@ -6,8 +6,11 @@ elixir = "1.20.2-otp-28"
 # hk runs the pre-push gate (hk.pkl); `hk install --mise` wires it per clone.
 hk = "2.5.0"
 
-# every run of the gate is one floodgate trace: `check` wraps `check:steps`, and each step is a span
-# (.mise/tasks/span): `mise run span -- <name> -- <cmd…>`.
+# every run of the gate is one OpenTelemetry trace through `floodgate span`: `check` wraps
+# `check:steps`, and each step is a span nested under it (.mise/tasks/span):
+# `mise run span -- <name> [--attr k=v]… -- <cmd…>`, so floodgate's page shows which steps cost
+# the time and CPU. Without floodgate on PATH the wrapper execs the command plain. A new step goes
+# in `check:steps` wrapped the same way: a step left bare is time no span explains.
 [tasks.check]
 description = "the gate hk's pre-push runs: format, compile, mix tests at 100 % coverage, bun tests, the stele graph"
 run = "mise run span -- check -- mise run check:steps"

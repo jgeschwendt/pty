@@ -18,7 +18,7 @@ invariants:
     anchor: ※ reap-unsupervised
 ```
 
-The design is `docs/index.html` — the only design source.
+The design is `docs/index.html` — the only design source. A fresh clone: `mise install`, `mix deps.get`, `hk install --mise`.
 
 Under the shift sandbox (`shift-test`, installed by `sandman setup`): `mise trust` the worktree, copy `deps/` from main, compile with `MIX_OS_CONCURRENCY_LOCK=0`, and run the suite as exactly `shift-test mise x -C . -- mix test --cover` (its profile allows `/dev/ptmx`; anything spliced in between breaks the exclusion). Its `-C` must sit under `~/.grove/code` and its `--log` under that tree (the ignored `tmp/`), so a probe copy is a sibling of the worktree, never under `~/.sandman`.
 
