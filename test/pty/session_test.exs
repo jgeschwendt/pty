@@ -77,12 +77,17 @@ defmodule Pty.SessionTest do
     test "a subscriber past :max_lag gets one {:pty_lagged} and leaves the feed until it reattaches; a reader keeps up" do
       pid =
         start_sh_session(
-          args: ["-c", "for i in $(seq 20); do echo $i; sleep 0.01; done; echo done; exec cat"],
+          args: [
+            "-c",
+            "read _; for i in $(seq 20); do echo $i; sleep 0.01; done; echo done; exec cat"
+          ],
           max_lag: 3
         )
 
       task = Task.async(fn -> recv_until_marker("done") end)
       {:ok, _} = Session.attach(pid, task.pid)
+      # Only now, with both attached, does it print.
+      Session.input(pid, "go\n")
       Task.await(task)
       # Still a monitored subscriber, counted: only off the feed.
       poll_until(fn -> Process.info(pid, :monitors) == {:monitors, [process: self()]} end)
@@ -358,7 +363,7 @@ defmodule Pty.SessionTest do
 
   defp start_sh_session(opts) do
     {_id, pid} = start_session(opts ++ [command: "sh"])
-    {:ok, _buffer} = Session.attach(pid, self())
+    follow(pid)
     pid
   end
 

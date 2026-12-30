@@ -42,9 +42,16 @@ defmodule Pty.TestHelpers do
     session
   end
 
-  # PTY output collected until it contains `marker`; each chunk must arrive
-  # within ExUnit's :assert_receive_timeout.
-  def recv_until_marker(marker, acc \\ "") do
+  # Attached with the replay kept for the next recv_until_marker: what a child
+  # printed before the attach comes in the replay alone, never as a message.
+  def follow(pid) do
+    {:ok, replay} = Session.attach(pid, self())
+    Process.put(:replay, replay)
+  end
+
+  # PTY output collected until it contains `marker`, a followed session's replay
+  # first; each chunk must arrive within ExUnit's :assert_receive_timeout.
+  def recv_until_marker(marker, acc \\ Process.delete(:replay) || "") do
     if acc =~ marker do
       acc
     else
