@@ -6,7 +6,6 @@ hooks {
   ["pre-push"] {
     steps {
       ["gate"] {
-        // CI never runs `stele build`: a stale graph.lock fails remotely, one round-trip late.
         check = "unset $(git rev-parse --local-env-vars); mise run check"
       }
     }
